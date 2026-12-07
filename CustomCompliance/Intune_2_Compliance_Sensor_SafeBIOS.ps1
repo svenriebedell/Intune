@@ -22,7 +22,7 @@ limitations under the License.
 
 1.0.0   inital version
 1.0.1   integrated function for selection values and rework String Cut by select last Word
-1.1.0   Some kinds of detections shows UNAVAILABLE or WARNING this will be translate to PASS by function set-value. 
+1.1.0   Some kinds of detections shows UNAVAILABLE or WARNING this will be translate to PASS by function set-value.
         Switching Single Values to Array
         Checking if Trusted Device is installed first
 1.2.0   Update functions Get-SafeBIOSValue and get-InstallStatus (will reponce faster now)
@@ -33,12 +33,61 @@ limitations under the License.
 
 <#
 .Synopsis
-   This PowerShell is for custom compliance scans and is checking Microsoft event for the Dell security score provide by Trusted Device Agent
-   IMPORTANT: This scipt need a client installation of Dell Trusted Device Agent. https://www.dell.com/support/home/en-us/product-support/product/trusted-device/drivers
-   IMPORTANT: This script does not reboot the system to apply or query system.
+   Intune Custom Compliance script to monitor Dell Trusted Device Agent security score and compliance status.
+
 .DESCRIPTION
-   Powershell using Microsoft eventlog to check the Security Score and option compliances of Dell Trusted Device Agent. This script need to be upload in Intune Compliance / Script and need a JSON file additional for reporting this value.
-   
+   This PowerShell script is designed for Microsoft Intune Custom Compliance to monitor the security posture
+   of Dell devices using the Dell Trusted Device Agent. It reads security assessment data from the Windows
+   Event Log and converts it to a JSON format suitable for Intune compliance reporting.
+
+   The script performs the following:
+   - Checks if Dell Trusted Device Agent is installed on the device
+   - Queries the Dell Event Log (Source: "Trusted Device | Security Assessment") for the latest security assessment
+   - Extracts the following security metrics:
+     * Security Score (overall security rating)
+     * Antivirus status
+     * BIOS Admin Password protection
+     * BIOS Verification status
+     * ME (Management Engine) Verification
+     * Disk Encryption status
+     * Firewall solution status
+     * Indicators of Attack (IAO)
+     * TPM enabled status
+     * Secured Component Verification
+     * CVE (Common Vulnerabilities and Exposures) Verification
+   - Converts WARNING and UNAVAILABLE status to PASS (only FAIL remains as failure)
+   - Returns a JSON object with all compliance data for Intune processing
+
+   Prerequisites:
+   - Dell Trusted Device Agent must be installed on the target device
+   - Download: https://www.dell.com/support/home/en-us/product-support/product/trusted-device/drivers
+   - This script does not reboot the system
+
+   Exit Behavior:
+   - If Trusted Device Agent is installed: Returns actual security data from Event Log
+   - If Trusted Device Agent is not installed: Returns default PASS values with Installed=false
+   - If script encounters an error: Returns default PASS values with ScriptError=true
+
+.EXAMPLE
+   Normal operation - Trusted Device Agent installed:
+   .\Intune_2_Compliance_Sensor_SafeBIOS.ps1
+   Output: {"Installed":true,"ScriptError":false,"SecurityScore":"85","AntiVirus":"PASS","BIOSAdminPW":"PASS","BIOSVerfication":"PASS","DiskEncryption":"PASS","Firewall":"PASS","IndicatorOfAttack":"PASS","TPM":"PASS","vProVerification":"PASS","SecuredComponentVerification":"PASS","CVEVerification":"PASS"}
+
+.EXAMPLE
+   Trusted Device Agent not installed:
+   .\Intune_2_Compliance_Sensor_SafeBIOS.ps1
+   Output: {"Installed":false,"ScriptError":false,"SecurityScore":"100","AntiVirus":"Pass","BIOSAdminPW":"Pass","BIOSVerfication":"Pass","DiskEncryption":"Pass","Firewall":"Pass","IndicatorOfAttack":"Pass","TPM":"Pass","vProVerification":"Pass","SecuredComponentVerification":"Pass","CVEVerification":"Pass"}
+
+.EXAMPLE
+   Script error encountered:
+   .\Intune_2_Compliance_Sensor_SafeBIOS.ps1
+   Output: {"Installed":true,"ScriptError":true,"SecurityScore":"100","AntiVirus":"Pass","BIOSAdminPW":"Pass","BIOSVerfication":"Pass","DiskEncryption":"Pass","Firewall":"Pass","IndicatorOfAttack":"Pass","TPM":"Pass","vProVerification":"Pass","SecuredComponentVerification":"Pass","CVEVerification":"Pass"}
+
+.EXAMPLE
+   Intune Integration:
+   Upload this script to Intune > Devices > Compliance scripts > Add
+   Create a JSON file to map the output properties to compliance rules
+   Properties available: SecurityScore, AntiVirus, BIOSAdminPW, BIOSVerfication, DiskEncryption, Firewall, IndicatorOfAttack, TPM, vProVerification, SecuredComponentVerification, CVEVerification
 #>
 
 ###########################################
@@ -60,16 +109,14 @@ $AppName = "Dell*Trusted*Device"
 # Function for snipping SafeBIOS values from the MS Event
 function Get-SafeBIOSValue
     {
-    
         # Parameter
         param(
-            [string]$Value
-            
-            )
+                [string]$Value
+                )
 
         # Collect last MS Event for Trusted Device | Security Assessment
         $SelectLastLog = Get-EventLog -LogName Dell -Source "Trusted Device | Security Assessment" -Newest 1 | Select-Object -ExpandProperty message
-        
+
         # Prepare value for single line and value
         $SearchString = "*" + $Value + "*"
         $ScoreData = $SelectLastLog -split '\r?\n'
@@ -82,19 +129,18 @@ function Get-SafeBIOSValue
     }
 
 # Function for changing Value to FAIL or PASS
-function set-Value 
+function set-Value
     {
         param
             (
                 [Parameter(mandatory=$true)][string]$valueSafeBIOS
             )
 
-        switch ($valueSafeBIOS) 
+        switch ($valueSafeBIOS)
             {
                 FAIL {"FAIL"}
                 Default {"PASS"}
             }
-    
     }
 
 # Function check Dell Trusted Device is installed
@@ -102,7 +148,7 @@ function get-InstallStatus
     {
         param(
                     [Parameter(mandatory=$false)][string]$NamePattern
-            )    
+            )
 
         $CheckInstall = $null
 
@@ -115,12 +161,12 @@ function get-InstallStatus
                         {
                             Get-ItemProperty -Path $paths[0] -ErrorAction SilentlyContinue | Where-Object {$_.PSObject.Properties.Name -contains 'DisplayName' -and $_.DisplayName -like $NamePattern}
                         }
-        
+
         If ($null -ne $CheckInstall)
             {
                 Return $true
             }
-        else 
+        else
             {
                 Return $false
             }
@@ -160,7 +206,7 @@ try
                     }
 
                 #prepare variable for Intune
-                $hash = @{  
+                $hash = @{
                             Installed = $true;
                             ScriptError = $false;
                             SecurityScore = ($SafeBIOS | Where-Object Name -eq "Score" | Select-Object -ExpandProperty Value);
@@ -174,17 +220,17 @@ try
                             vProVerification = ($SafeBIOS | Where-Object Name -eq "MEVerification" | Select-Object -ExpandProperty Value);
                             SecuredComponentVerification = ($SafeBIOS | Where-Object Name -eq "SecuredComponentVerification" | Select-Object -ExpandProperty Value);
                             CVEVerification = ($SafeBIOS | Where-Object Name -eq "CVEVerification" | Select-Object -ExpandProperty Value)
-                        } 
+                        }
 
                 #convert variable to JSON format
                 return $hash | ConvertTo-Json -Compress
             }
-        else 
+        else
             {
                 #prepare variable for Intune
-                $hash = @{  
+                $hash = @{
                             Installed = $false;
-                            ScriptError = $false; 
+                            ScriptError = $false;
                             SecurityScore = "100";
                             AntiVirus = "Pass";
                             BIOSAdminPW = "Pass";
@@ -196,7 +242,7 @@ try
                             vProVerification = "Pass";
                             SecuredComponentVerification = "Pass";
                             CVEVerification = "Pass";
-                        } 
+                        }
 
                 #convert variable to JSON format
                 return $hash | ConvertTo-Json -Compress
@@ -205,9 +251,9 @@ try
 catch
     {
         #prepare variable for Intune
-        $hash = @{  
+        $hash = @{
                     Installed = $true;
-                    ScriptError = $true; 
+                    ScriptError = $true;
                     SecurityScore = "100";
                     AntiVirus = "Pass";
                     BIOSAdminPW = "Pass";
@@ -219,7 +265,7 @@ catch
                     vProVerification = "Pass";
                     SecuredComponentVerification = "Pass";
                     CVEVerification = "Pass";
-                } 
+                }
 
         #convert variable to JSON format
         return $hash | ConvertTo-Json -Compress
