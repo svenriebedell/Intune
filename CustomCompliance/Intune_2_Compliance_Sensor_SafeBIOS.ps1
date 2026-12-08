@@ -128,8 +128,8 @@ function Get-SafeBIOSValue
         Return $ScoreValue
     }
 
-# Function for changing Value to FAIL or PASS
-function set-Value
+# Function for converting Value to FAIL or PASS
+function Convert-ComplianceValue
     {
         param
             (
@@ -201,7 +201,7 @@ try
                     {
                         if($SafeResult.Name -ne "Score")
                             {
-                                $SafeResult.Value = set-Value -valueSafeBIOS $SafeResult.Value
+                                $SafeResult.Value = Convert-ComplianceValue -valueSafeBIOS $SafeResult.Value
                             }
                     }
 
