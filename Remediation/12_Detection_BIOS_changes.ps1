@@ -663,7 +663,7 @@ function Compare-BIOSChange
             }
         catch
             {
-                Write-Warning "Error comparing BIOS changes: $_.Exception.Message"
+                Write-Warning "Error comparing BIOS changes: $($_.Exception.Message)"
                 return [PSCustomObject]@{
                                             Result = "Error"
                                             ChangeSettings = $Changes
