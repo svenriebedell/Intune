@@ -746,7 +746,7 @@ try
                         #check if we have other issues too like missings attributes and compliance attributes at the Baseprofile for admin check
                         If($BIOSChangeResult.MissingComplianceSettings.Count -gt 0 -and $BIOSChangeResult.NewSettings.Count -gt 0)
                             {
-                                $ChangesAttributes = ($BIOSChangeResult.ChangeSettings | ForEach-Object {"$($_.Class): $($_.AttributeName) = $($_.ExpectedValue)"}) -join ", "
+                                $ChangesAttributes = ($BIOSChangeResult.ChangeSettings | ForEach-Object {"$($_.Class): $($_.AttributeName) = Expected: $($_.ExpectedValue), Current: $($_.CurrentValue)"}) -join ", "
                                 $NewAttributes = ($BIOSChangeResult.NewSettings | ForEach-Object {"$($_.Class): $($_.AttributeName) = $($_.ExpectedValue)"}) -join ", "
                                 $MissingAttributes = ($BIOSChangeResult.MissingComplianceSettings | ForEach-Object {"$($_.Class): $($_.AttributeName) = $($_.ExpectedValue)"}) -join ", "
                                 Write-EventLog -LogName Dell -Source "BIOSDetection" -EntryType Warning -EventId 13 -Message "BIOS Changes found: $ChangesAttributes - New BIOS Settings found: $NewAttributes - Compliance settings not found on device: $MissingAttributes" -ErrorAction SilentlyContinue
@@ -758,7 +758,7 @@ try
                             }
                         elseif ($BIOSChangeResult.NewSettings.Count -gt 0)
                             {
-                                $ChangesAttributes = ($BIOSChangeResult.ChangeSettings | ForEach-Object {"$($_.Class): $($_.AttributeName) = $($_.ExpectedValue)"}) -join ", "
+                                $ChangesAttributes = ($BIOSChangeResult.ChangeSettings | ForEach-Object {"$($_.Class): $($_.AttributeName) = Expected: $($_.ExpectedValue), Current: $($_.CurrentValue)"}) -join ", "
                                 $NewAttributes = ($BIOSChangeResult.NewSettings | ForEach-Object {"$($_.Class): $($_.AttributeName) = $($_.ExpectedValue)"}) -join ", "
                                 Write-EventLog -LogName Dell -Source "BIOSDetection" -EntryType Warning -EventId 13 -Message "BIOS Changes found: $ChangesAttributes - New BIOS Settings found: $NewAttributes" -ErrorAction SilentlyContinue
 
@@ -769,7 +769,7 @@ try
                             }
                         elseif ($BIOSChangeResult.MissingComplianceSettings.Count -gt 0)
                             {
-                                $ChangesAttributes = ($BIOSChangeResult.ChangeSettings | ForEach-Object {"$($_.Class): $($_.AttributeName) = $($_.ExpectedValue)"}) -join ", "
+                                $ChangesAttributes = ($BIOSChangeResult.ChangeSettings | ForEach-Object {"$($_.Class): $($_.AttributeName) = Expected: $($_.ExpectedValue), Current: $($_.CurrentValue)"}) -join ", "
                                 $MissingAttributes = ($BIOSChangeResult.MissingComplianceSettings | ForEach-Object {"$($_.Class): $($_.AttributeName) = $($_.ExpectedValue)"}) -join ", "
                                 Write-EventLog -LogName Dell -Source "BIOSDetection" -EntryType Warning -EventId 13 -Message "BIOS Changes found: $ChangesAttributes - Compliance settings not found on device: $MissingAttributes" -ErrorAction SilentlyContinue
 
@@ -780,7 +780,7 @@ try
                             }
                         else
                             {
-                                $ChangesAttributes = ($BIOSChangeResult.ChangeSettings | ForEach-Object {"$($_.Class): $($_.AttributeName) = $($_.ExpectedValue)"}) -join ", "
+                                $ChangesAttributes = $ChangesAttributes = ($BIOSChangeResult.ChangeSettings | ForEach-Object {"$($_.Class): $($_.AttributeName) = Expected: $($_.ExpectedValue), Current: $($_.CurrentValue)"}) -join ", "
                                 Write-EventLog -LogName Dell -Source "BIOSDetection" -EntryType Warning -EventId 13 -Message "BIOS Changes found: $ChangesAttributes" -ErrorAction SilentlyContinue
 
                                 Write-Output "|BIOS Changes found|"
